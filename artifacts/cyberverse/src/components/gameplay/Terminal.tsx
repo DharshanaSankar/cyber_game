@@ -1,158 +1,214 @@
 import { useState, useRef, useEffect } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { ToolWindow } from './ToolWindow';
+import { levelContent } from '../../data/levelContent';
 
-const COMMAND_RESPONSES: Record<string, (args: string[], state: ReturnType<typeof useGameStore.getState>) => { lines: string[]; stepId?: string; good?: boolean }> = {
+type CommandFn = (args: string[], state: ReturnType<typeof useGameStore.getState>) => { lines: string[]; stepId?: string; good?: boolean };
+
+function getNetstatLines(levelId: number): string[] {
+  const content = levelContent[levelId];
+  const conns = content?.connections?.slice(0, 5) ?? [];
+  if (conns.length === 0) {
+    return [
+      '[NETSTAT] Active Connections:',
+      '[NETSTAT] Proto  Local Address          Foreign Address          State',
+      '[NETSTAT] TCP    10.0.0.5:53342        8.8.8.8:53               ESTABLISHED',
+      '[NETSTAT] TCP    10.0.0.5:443          172.217.1.1:443          ESTABLISHED',
+    ];
+  }
+  return [
+    '[NETSTAT] Active Connections:',
+    '[NETSTAT] Proto  Local Address          Foreign Address          State',
+    ...conns.map(c =>
+      `[NETSTAT] ${c.proto.padEnd(6)} ${c.src.padEnd(22)} ${c.dst}:${c.port}`.padEnd(55) +
+      ` ${c.status}${c.suspicious ? ' ← ⚠ SUSPICIOUS' : ''}`
+    ),
+  ];
+}
+
+function getPsLines(levelId: number): string[] {
+  const content = levelContent[levelId];
+  const threats = content?.threats ?? [];
+  const baseProcs = [
+    '[PROC] PID    NAME                     CPU    MEM',
+    '[PROC] 4      System                   0.1%   12MB',
+    '[PROC] 412    svchost.exe              0.3%   45MB',
+    '[PROC] 892    chrome.exe               2.1%   312MB',
+    '[PROC] 2048   explorer.exe             0.2%   78MB',
+  ];
+  const threatProcs = threats.slice(0, 3).map((t, i) =>
+    `[PROC] ${(1337 + i).toString().padEnd(6)} ${t.name.padEnd(24)} ${(8 + i * 4.2).toFixed(1)}%   ${(t.threat.length * 2 + 50)}MB  ← ⚠ ${t.risk}`
+  );
+  return [...baseProcs, ...threatProcs];
+}
+
+function getScanLines(levelId: number, target: string): string[] {
+  const content = levelContent[levelId];
+  const threats = content?.threats ?? [];
+  const lines = [
+    '[SCANNER] Initializing threat detection engine...',
+    '[SCANNER] Loading signature database v2024.12.01...',
+    `[SCANNER] Target: ${target || 'full system'}`,
+    '[SCANNER] Scanning ░░░░░░░░░░░░░░░░░░░░ 100%',
+    `[SCANNER] Files scanned: ${Math.floor(Math.random() * 50000 + 30000).toLocaleString()}`,
+    '',
+  ];
+  if (threats.length > 0) {
+    lines.push(`[SCANNER] ⚠ THREATS DETECTED: ${threats.length}`);
+    threats.forEach(t => {
+      lines.push(`[SCANNER]   → ${t.risk} | ${t.threat}`);
+      lines.push(`[SCANNER]     Path: ${t.path}${t.name}`);
+    });
+    lines.push('[SCANNER] Immediate action required.');
+  } else {
+    lines.push('[SCANNER] No threats found in target area.');
+    lines.push('[SCANNER] System appears clean for this scan target.');
+  }
+  return lines;
+}
+
+function getLogsLines(levelId: number): string[] {
+  const content = levelContent[levelId];
+  const logs = content?.logs ?? [];
+  if (logs.length === 0) {
+    return [
+      '[LOG] ============ SYSTEM EVENT LOG ============',
+      `[LOG] ${new Date().toISOString()} — System operational`,
+      `[LOG] ${new Date(Date.now() - 3600000).toISOString()} — Routine monitoring check`,
+      '[LOG] ==========================================',
+    ];
+  }
+  return [
+    '[LOG] ============ SECURITY EVENT LOG ============',
+    ...logs.map(e => `[LOG] ${e.time.padEnd(12)} [${e.level}] ${e.type}: ${e.message}`),
+    '[LOG] =============================================',
+  ];
+}
+
+const COMMANDS: Record<string, CommandFn> = {
   help: () => ({
     lines: [
       '╔══════════════════════════════════════╗',
-      '║        CYBERVERSE TERMINAL v2.0      ║',
+      '║    CYBERVERSE ANALYST TERMINAL v3    ║',
       '╚══════════════════════════════════════╝',
       '',
-      'Available commands:',
-      '  help              - Show this help',
-      '  scan              - Scan for threats',
-      '  scan [file]       - Scan specific file',
-      '  delete [file]     - Delete a file',
-      '  quarantine [file] - Quarantine a file',
-      '  block [ip]        - Block an IP address',
-      '  logs              - Show system logs',
-      '  status            - System status',
-      '  ps                - List running processes',
-      '  netstat           - Network connections',
-      '  secure            - Apply security hardening',
-      '  clear             - Clear terminal',
+      'Core Commands:',
+      '  scan [target]     — Scan system or file for threats',
+      '  ps                — List running processes',
+      '  netstat           — Show network connections',
+      '  logs              — Show security event log',
+      '  status            — Full system health report',
+      '',
+      'Action Commands:',
+      '  quarantine [file] — Quarantine a suspicious file',
+      '  delete [file]     — Delete a file (quarantine first!)',
+      '  block [ip]        — Block an IP at firewall',
+      '  isolate [host]    — Network-isolate a compromised host',
+      '  secure            — Apply security hardening',
+      '  clear             — Clear terminal output',
+      '',
+      'Tip: Always quarantine before deleting to preserve evidence.',
     ],
   }),
 
-  scan: (args, state) => {
-    const level = state.currentLevel;
-    const hasStep = level?.correctSteps.some(s => s.includes('scan') || s.includes('Scan'));
-    return {
-      lines: [
-        '[SCANNER] Initializing scan engine...',
-        '[SCANNER] Loading threat definitions v2024.12.1...',
-        '[SCANNER] Scanning ' + (args[0] || 'system') + '...',
-        '[SCANNER] ░░░░░░░░░░░░░░░░░░░░ 100%',
-        '',
-        hasStep
-          ? '[SCANNER] ALERT: 3 threats detected'
-          : '[SCANNER] No immediate threats in selected target',
-        '[SCANNER] Scan complete. ' + (hasStep ? 'Action required.' : 'System clean.'),
-      ],
-      stepId: hasStep ? 'runScan' : undefined,
-      good: hasStep,
-    };
-  },
-
-  delete: (args) => ({
-    lines: [
-      `[DELETE] Attempting to delete: ${args[0] || '[no file specified]'}`,
-      args[0]
-        ? `[DELETE] WARNING: Deleting without quarantine loses forensic evidence`
-        : '[DELETE] Usage: delete [filename]',
-      args[0] ? `[DELETE] File removed from system.` : '',
-    ],
-    stepId: args[0] ? 'deleteFiles' : undefined,
-    good: !!args[0],
+  scan: (args, state) => ({
+    lines: getScanLines(state.currentLevel?.id ?? 1, args[0] ?? ''),
+    stepId: 'runScan',
+    good: (state.currentLevel ? levelContent[state.currentLevel.id]?.threats?.length ?? 0 : 0) > 0,
   }),
 
-  quarantine: (args) => ({
-    lines: [
-      `[QUARANTINE] Isolating: ${args[0] || '[no file specified]'}`,
-      args[0]
-        ? `[QUARANTINE] Moving to secure vault...`
-        : '[QUARANTINE] Usage: quarantine [filename]',
-      args[0] ? '[QUARANTINE] File quarantined successfully. Evidence preserved.' : '',
-    ],
-    stepId: args[0] ? 'quarantineFiles' : undefined,
-    good: !!args[0],
+  ps: (_, state) => ({
+    lines: getPsLines(state.currentLevel?.id ?? 1),
+    stepId: 'reviewProcesses',
+    good: true,
   }),
 
-  block: (args) => ({
-    lines: [
-      `[FIREWALL] Processing block request: ${args[0] || '[no IP specified]'}`,
-      args[0]
-        ? `[FIREWALL] Adding rule: DENY ALL FROM ${args[0]}`
-        : '[FIREWALL] Usage: block [ip_address]',
-      args[0] ? `[FIREWALL] IP ${args[0]} blocked successfully.` : '',
-      args[0] ? '[FIREWALL] Rule added to persistent blocklist.' : '',
-    ],
-    stepId: args[0] ? 'blockIPs' : undefined,
-    good: !!args[0],
+  netstat: (_, state) => ({
+    lines: getNetstatLines(state.currentLevel?.id ?? 1),
+    stepId: 'checkConnections',
+    good: true,
   }),
 
-  logs: () => ({
-    lines: [
-      '[LOG] ============ SYSTEM EVENT LOG ============',
-      `[LOG] ${new Date().toISOString()} - System boot complete`,
-      `[LOG] ${new Date(Date.now() - 3600000).toISOString()} - Failed login attempt from 192.168.1.105`,
-      `[LOG] ${new Date(Date.now() - 7200000).toISOString()} - Unusual outbound connection detected`,
-      `[LOG] ${new Date(Date.now() - 10800000).toISOString()} - File modified: C:\\Windows\\System32\\suspicious.dll`,
-      `[LOG] ${new Date(Date.now() - 14400000).toISOString()} - Registry modification detected`,
-      '[LOG] ==========================================',
-    ],
+  logs: (_, state) => ({
+    lines: getLogsLines(state.currentLevel?.id ?? 1),
     stepId: 'openLogs',
     good: true,
   }),
 
   status: () => ({
     lines: [
-      '[STATUS] ========= SYSTEM STATUS =========',
-      '[STATUS] CPU Usage:    23%',
-      '[STATUS] Memory:       4.2GB / 16GB',
-      '[STATUS] Disk:         234GB / 512GB',
+      '[STATUS] ═══════════ SYSTEM STATUS ═══════════',
+      `[STATUS] CPU Usage:    ${(Math.random() * 40 + 20).toFixed(1)}%`,
+      `[STATUS] Memory:       ${(Math.random() * 4 + 8).toFixed(1)}GB / 32GB`,
+      '[STATUS] Disk:         847GB / 2TB',
       '[STATUS] Network:      ACTIVE',
       '[STATUS] Firewall:     ENABLED',
       '[STATUS] AV Engine:    RUNNING',
       '[STATUS] Last Scan:    3h 42m ago',
-      '[STATUS] Threats:      PENDING REVIEW',
-      '[STATUS] ===================================',
+      '[STATUS] Threats:      ⚠ PENDING REVIEW',
+      '[STATUS] ═════════════════════════════════════',
     ],
   }),
 
-  ps: () => ({
+  quarantine: (args) => ({
     lines: [
-      '[PROCESS] PID   NAME                    CPU   MEM',
-      '[PROCESS] 1     System                  0.1%  12MB',
-      '[PROCESS] 412   svchost.exe             0.3%  45MB',
-      '[PROCESS] 892   chrome.exe              2.1%  312MB',
-      '[PROCESS] 1204  suspicious.exe          8.4%  87MB  ← ALERT',
-      '[PROCESS] 1337  totally_safe.exe        0.1%  22MB  ← ALERT',
-      '[PROCESS] 2048  explorer.exe            0.2%  78MB',
-    ],
-    stepId: 'reviewProcesses',
-    good: true,
+      `[QUARANTINE] Isolating: ${args[0] || '[no file specified]'}`,
+      args[0] ? '[QUARANTINE] Computing SHA256 hash for evidence integrity...' : '[QUARANTINE] Usage: quarantine [filename]',
+      args[0] ? '[QUARANTINE] Moving to encrypted vault at C:\\Quarantine\\' : '',
+      args[0] ? '[QUARANTINE] ✓ File quarantined. Evidence preserved.' : '',
+    ].filter(Boolean),
+    stepId: args[0] ? 'quarantineFiles' : undefined,
+    good: !!args[0],
   }),
 
-  netstat: () => ({
+  delete: (args) => ({
     lines: [
-      '[NETSTAT] Active Connections:',
-      '[NETSTAT] Proto  Local Address     Foreign Address     State',
-      '[NETSTAT] TCP    0.0.0.0:445       0.0.0.0:0           LISTENING',
-      '[NETSTAT] TCP    10.0.0.15:52341   185.220.101.47:443  ESTABLISHED ← SUSPICIOUS',
-      '[NETSTAT] TCP    10.0.0.15:52387   78.46.207.99:4444   ESTABLISHED ← C2 SERVER',
-      '[NETSTAT] TCP    10.0.0.15:80      0.0.0.0:0           LISTENING',
-    ],
-    stepId: 'checkConnections',
-    good: true,
+      `[DELETE] Target: ${args[0] || '[no file specified]'}`,
+      args[0] ? '[DELETE] ⚠ Deleting without quarantine loses forensic evidence!' : '[DELETE] Usage: delete [filename]',
+      args[0] ? '[DELETE] Removing file from filesystem...' : '',
+      args[0] ? '[DELETE] ✓ File deleted.' : '',
+    ].filter(Boolean),
+    stepId: args[0] ? 'deleteFiles' : undefined,
+    good: !!args[0],
+  }),
+
+  block: (args) => ({
+    lines: [
+      `[FIREWALL] Block request: ${args[0] || '[no IP specified]'}`,
+      args[0] ? `[FIREWALL] Adding rule: DENY ALL from ${args[0]}` : '[FIREWALL] Usage: block [ip_address]',
+      args[0] ? '[FIREWALL] Updating iptables / pf ruleset...' : '',
+      args[0] ? `[FIREWALL] ✓ ${args[0]} blocked. Rule added to persistent blocklist.` : '',
+    ].filter(Boolean),
+    stepId: args[0] ? 'blockIPs' : undefined,
+    good: !!args[0],
+  }),
+
+  isolate: (args) => ({
+    lines: [
+      `[ISOLATE] Target host: ${args[0] || '[no host specified]'}`,
+      args[0] ? '[ISOLATE] Applying VLAN isolation policy...' : '[ISOLATE] Usage: isolate [hostname/ip]',
+      args[0] ? '[ISOLATE] Cutting inbound/outbound connections...' : '',
+      args[0] ? `[ISOLATE] ✓ ${args[0]} isolated from main network. Contained.` : '',
+    ].filter(Boolean),
+    stepId: args[0] ? 'isolateHost' : undefined,
+    good: !!args[0],
   }),
 
   secure: (_, state) => {
-    const level = state.currentLevel;
-    const hasStep = level?.correctSteps.some(s => s.includes('secure') || s.includes('harden') || s.includes('enforce'));
+    const has = state.currentLevel?.correctSteps.some(s => s.includes('secure') || s.includes('harden') || s.includes('enforce'));
     return {
       lines: [
-        '[SECURE] Applying security hardening...',
-        '[SECURE] Disabling unnecessary services...',
-        '[SECURE] Enabling Windows Defender...',
-        '[SECURE] Updating firewall rules...',
-        '[SECURE] Enforcing password policies...',
-        '[SECURE] Enabling audit logging...',
-        hasStep ? '[SECURE] Security hardening complete.' : '[SECURE] Hardening applied (no pending requirements).',
+        '[SECURE] Applying security hardening profile...',
+        '[SECURE] ✓ Disabling unnecessary services (FTP, Telnet, SNMP)',
+        '[SECURE] ✓ Enforcing strong password policy (min 16 chars, MFA)',
+        '[SECURE] ✓ Enabling Windows Defender / ClamAV',
+        '[SECURE] ✓ Configuring firewall — deny-all default policy',
+        '[SECURE] ✓ Enabling full audit logging (Windows Event / auditd)',
+        '[SECURE] ✓ Applying CIS Level 2 benchmark',
+        has ? '[SECURE] ✓ Security hardening complete!' : '[SECURE] Hardening applied (no pending requirements).',
       ],
-      stepId: hasStep ? 'enforcePolicy' : undefined,
-      good: hasStep,
+      stepId: has ? 'enforcePolicy' : undefined,
+      good: !!has,
     };
   },
 
@@ -160,10 +216,10 @@ const COMMAND_RESPONSES: Record<string, (args: string[], state: ReturnType<typeo
 };
 
 export function Terminal() {
-  const { terminalHistory, addTerminalLine, clearTerminal, performStep, addFeedback, currentLevel } = useGameStore();
+  const { terminalHistory, addTerminalLine, clearTerminal, performStep, addFeedback, currentLevel, completedObjectives } = useGameStore();
   const [input, setInput] = useState('');
-  const [commandHistory, setCommandHistory] = useState<string[]>([]);
-  const [historyIdx, setHistoryIdx] = useState(-1);
+  const [cmdHistory, setCmdHistory] = useState<string[]>([]);
+  const [histIdx, setHistIdx] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -176,8 +232,8 @@ export function Terminal() {
     if (!trimmed) return;
 
     addTerminalLine(`analyst@cyberverse:~$ ${trimmed}`);
-    setCommandHistory(prev => [trimmed, ...prev]);
-    setHistoryIdx(-1);
+    setCmdHistory(prev => [trimmed, ...prev]);
+    setHistIdx(-1);
 
     const [command, ...args] = trimmed.toLowerCase().split(' ');
 
@@ -187,24 +243,21 @@ export function Terminal() {
       return;
     }
 
-    const handler = COMMAND_RESPONSES[command];
+    const handler = COMMANDS[command];
     if (handler) {
       const state = useGameStore.getState();
       const result = handler(args, state);
       result.lines.forEach(line => addTerminalLine(line));
 
       if (result.stepId && currentLevel) {
-        const step = currentLevel.correctSteps.find(s => s === result.stepId);
-        if (step) {
-          const obj = currentLevel.objectives.find(o => o.stepId === result.stepId);
-          if (obj && !useGameStore.getState().completedObjectives.has(obj.id)) {
-            performStep(result.stepId, true, obj.id);
-            addFeedback(`Objective completed: ${obj.label}`, 'success');
-          }
+        const obj = currentLevel.objectives.find(o => o.stepId === result.stepId);
+        if (obj && !completedObjectives.has(obj.id)) {
+          performStep(result.stepId, true, obj.id);
+          addFeedback(`✓ Objective: ${obj.label}`, 'success');
         }
       }
     } else {
-      addTerminalLine(`bash: ${command}: command not found. Type 'help' for commands.`);
+      addTerminalLine(`bash: ${command}: command not found. Type 'help' for available commands.`);
     }
 
     setInput('');
@@ -215,27 +268,34 @@ export function Terminal() {
       handleCommand(input);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      if (commandHistory.length > 0) {
-        const newIdx = Math.min(historyIdx + 1, commandHistory.length - 1);
-        setHistoryIdx(newIdx);
-        setInput(commandHistory[newIdx]);
-      }
+      const idx = Math.min(histIdx + 1, cmdHistory.length - 1);
+      setHistIdx(idx);
+      if (cmdHistory[idx]) setInput(cmdHistory[idx]);
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
-      const newIdx = Math.max(historyIdx - 1, -1);
-      setHistoryIdx(newIdx);
-      setInput(newIdx === -1 ? '' : commandHistory[newIdx]);
+      const idx = Math.max(histIdx - 1, -1);
+      setHistIdx(idx);
+      setInput(idx === -1 ? '' : cmdHistory[idx]);
     }
+  };
+
+  const lineColor = (line: string) => {
+    if (line.startsWith('analyst@')) return '#00ff41';
+    if (line.includes('CRITICAL') || line.includes('✗') || line.includes('RANSOMWARE') || line.includes('🚨')) return '#ff4444';
+    if (line.includes('ALERT') || line.includes('⚠') || line.includes('SUSPICIOUS') || line.includes('WARNING')) return '#ffa500';
+    if (line.includes('✓') || line.includes('SUCCESS')) return '#00ff41';
+    if (line.includes('[SCANNER]') || line.includes('[FIREWALL]') || line.includes('[QUARANTINE]') || line.includes('[NETSTAT]')) return 'rgba(0,255,65,0.75)';
+    return 'rgba(0,255,65,0.65)';
   };
 
   return (
     <ToolWindow
       id="terminal"
-      title="TERMINAL — analyst@cyberverse"
+      title="TERMINAL — analyst@cyberverse:~"
       icon="💻"
       defaultPosition={{ x: 120, y: 130 }}
-      defaultWidth={580}
-      defaultHeight={400}
+      defaultWidth={600}
+      defaultHeight={420}
     >
       <div
         className="terminal-window"
@@ -244,11 +304,16 @@ export function Terminal() {
       >
         {/* Output */}
         <div style={{ flex: 1, overflowY: 'auto', marginBottom: 8 }}>
+          {terminalHistory.length === 0 && (
+            <div style={{ color: 'rgba(0,255,65,0.35)', fontSize: 11, marginBottom: 8 }}>
+              CyberVerse Security Terminal v3.0 — Type 'help' for commands
+            </div>
+          )}
           {terminalHistory.map((line, i) => (
             <div
               key={i}
               style={{
-                color: line.includes('analyst@') ? '#00ff41' : line.includes('ALERT') || line.includes('ERROR') ? '#ff6600' : 'rgba(0,255,65,0.7)',
+                color: lineColor(line),
                 fontSize: 12,
                 fontFamily: 'monospace',
                 lineHeight: 1.5,

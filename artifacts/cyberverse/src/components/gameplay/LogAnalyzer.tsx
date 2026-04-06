@@ -1,18 +1,7 @@
 import { useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { ToolWindow } from './ToolWindow';
-
-const LOG_ENTRIES = [
-  { time: '02:14:33', type: 'AUTH', level: 'WARNING', message: 'Failed login for admin from 185.220.101.47 (attempt 1/5)', suspicious: true },
-  { time: '02:14:41', type: 'AUTH', level: 'WARNING', message: 'Failed login for admin from 185.220.101.47 (attempt 2/5)', suspicious: true },
-  { time: '02:14:55', type: 'AUTH', level: 'SUCCESS', message: 'Successful login for svc_account from 185.220.101.47', suspicious: true },
-  { time: '02:15:02', type: 'PRIV', level: 'CRITICAL', message: 'Privilege escalation detected — svc_account → SYSTEM', suspicious: true },
-  { time: '02:15:18', type: 'FILE', level: 'WARNING', message: 'Sensitive file access: /data/customer_db.sql (svc_account)', suspicious: true },
-  { time: '02:15:44', type: 'NET', level: 'WARNING', message: 'Large data transfer: 2.3GB outbound to 78.46.207.99:443', suspicious: true },
-  { time: '02:16:01', type: 'SYS', level: 'CRITICAL', message: 'Application event log CLEARED by svc_account', suspicious: true },
-  { time: '09:12:15', type: 'AUTH', level: 'INFO', message: 'Normal login for john.doe from 10.0.0.45', suspicious: false },
-  { time: '09:23:44', type: 'NET', level: 'INFO', message: 'DNS query: google.com from 10.0.0.45', suspicious: false },
-];
+import { levelContent } from '../../data/levelContent';
 
 const LEVEL_COLORS: Record<string, string> = {
   CRITICAL: '#ff0000',
@@ -25,25 +14,39 @@ export function LogAnalyzer() {
   const { currentLevel, performStep, addFeedback, completedObjectives } = useGameStore();
   const [filter, setFilter] = useState('');
   const [selectedEntries, setSelectedEntries] = useState<Set<number>>(new Set());
-  const [timeline, setTimeline] = useState<number[]>([]);
+  const [timelineBuilt, setTimelineBuilt] = useState(false);
+  const [exported, setExported] = useState(false);
 
   if (!currentLevel) return null;
+  const content = levelContent[currentLevel.id];
 
-  const filtered = LOG_ENTRIES.filter(e =>
-    !filter || e.message.toLowerCase().includes(filter.toLowerCase()) ||
+  const logEntries = content?.logs ?? [
+    { time: '09:00:00', type: 'SYS', level: 'INFO' as const, message: 'System operational — monitoring active', suspicious: false },
+    { time: '09:00:11', type: 'AUTH', level: 'INFO' as const, message: 'Normal user login from authorized workstation', suspicious: false },
+  ];
+
+  const filtered = logEntries.filter(e =>
+    !filter ||
+    e.message.toLowerCase().includes(filter.toLowerCase()) ||
     e.type.toLowerCase().includes(filter.toLowerCase()) ||
     e.level.toLowerCase().includes(filter.toLowerCase())
   );
 
-  const handleFilter = () => {
-    const obj = currentLevel.objectives.find(o => o.stepId === 'filterLogs');
-    if (obj && !completedObjectives.has(obj.id)) {
-      performStep('filterLogs', true, obj.id);
-      addFeedback('Logs filtered. Look for suspicious patterns.', 'info');
+  const suspiciousCount = logEntries.filter(e => e.suspicious).length;
+
+  const tryStep = (stepIds: string[], msg: string, type: 'success' | 'warning' | 'info' | 'error' = 'warning') => {
+    for (const stepId of stepIds) {
+      const obj = currentLevel.objectives.find(o => o.stepId === stepId);
+      if (obj && !completedObjectives.has(obj.id)) {
+        performStep(stepId, true, obj.id);
+        addFeedback(msg, type);
+        return true;
+      }
     }
+    return false;
   };
 
-  const handleSelectEntry = (idx: number, entry: typeof LOG_ENTRIES[0]) => {
+  const handleSelectEntry = (idx: number, entry: typeof logEntries[0]) => {
     const newSel = new Set(selectedEntries);
     if (newSel.has(idx)) {
       newSel.delete(idx);
@@ -53,136 +56,190 @@ export function LogAnalyzer() {
     setSelectedEntries(newSel);
 
     if (entry.suspicious) {
-      const stepIds = ['findAnomalies', 'identifyAnomalies', 'reviewAlerts', 'analyzePatterns'];
-      for (const stepId of stepIds) {
-        const obj = currentLevel.objectives.find(o => o.stepId === stepId);
-        if (obj && !completedObjectives.has(obj.id)) {
-          performStep(stepId, true, obj.id);
-          addFeedback(`Anomaly detected at ${entry.time}: ${entry.level} - ${entry.type}`, 'warning');
-          break;
-        }
-      }
+      tryStep(
+        ['findAnomalies', 'identifyAnomalies', 'reviewAlerts', 'analyzePatterns', 'reviewLogs',
+         'reviewActivity', 'identifyIncident', 'findEvidence', 'reviewDBLogs'],
+        `Anomaly flagged: [${entry.time}] ${entry.level} — ${entry.message.substring(0, 60)}...`,
+        'warning'
+      );
     }
   };
 
+  const handleFilter = () => {
+    tryStep(['filterLogs', 'searchLogs'], 'Logs filtered by pattern — look for suspicious sequences.', 'info');
+  };
+
   const handleCorrelate = () => {
-    const obj = currentLevel.objectives.find(o => o.stepId === 'correlateEvents');
-    if (obj && !completedObjectives.has(obj.id)) {
-      if (selectedEntries.size >= 2) {
-        performStep('correlateEvents', true, obj.id);
-        addFeedback('Events correlated: Login at 02:14 → Privilege escalation → Data exfiltration at 02:16', 'warning');
-      } else {
-        addFeedback('Select at least 2 suspicious log entries first.', 'error');
-      }
+    const suspiciousSel = Array.from(selectedEntries).filter(i => logEntries[i]?.suspicious);
+    if (suspiciousSel.length >= 2) {
+      const done = tryStep(
+        ['correlateEvents', 'correlate', 'buildTimeline'],
+        `Events correlated: ${suspiciousSel.length} suspicious events form a coherent attack chain.`,
+        'warning'
+      );
+      if (!done) addFeedback(`${suspiciousSel.length} events correlated.`, 'info');
+    } else {
+      addFeedback('Select at least 2 suspicious log entries (orange rows) to correlate.', 'error');
     }
   };
 
   const handleBuildTimeline = () => {
-    const obj = currentLevel.objectives.find(o => o.stepId === 'buildTimeline');
-    if (obj && !completedObjectives.has(obj.id)) {
-      const suspiciousSelected = Array.from(selectedEntries).filter(i => LOG_ENTRIES[i]?.suspicious);
-      if (suspiciousSelected.length >= 3) {
-        setTimeline(suspiciousSelected);
-        performStep('buildTimeline', true, obj.id);
-        addFeedback('Attack timeline built! Initial access → Escalation → Exfiltration → Cover-up.', 'success');
-      } else {
-        addFeedback('Select at least 3 suspicious entries to build the timeline.', 'error');
-      }
+    const suspiciousSel = Array.from(selectedEntries).filter(i => logEntries[i]?.suspicious);
+    if (suspiciousSel.length >= 3) {
+      setTimelineBuilt(true);
+      tryStep(
+        ['buildTimeline', 'createTimeline', 'reconstructTimeline'],
+        'Attack timeline reconstructed: Initial access → Escalation → Exfiltration → Cover-up.',
+        'success'
+      );
+    } else {
+      addFeedback('Select at least 3 suspicious entries to build the attack timeline.', 'error');
     }
   };
 
   const handleExport = () => {
-    const obj = currentLevel.objectives.find(o => o.stepId === 'exportFindings');
-    if (obj && !completedObjectives.has(obj.id)) {
-      performStep('exportFindings', true, obj.id);
-      addFeedback('Findings exported to SIEM. Incident ticket created.', 'success');
-    }
+    setExported(true);
+    tryStep(
+      ['exportFindings', 'fileReport', 'escalate', 'notifyTeam'],
+      'Evidence exported to SIEM. Forensic report created. Security team notified.',
+      'success'
+    );
   };
 
   const handleReviewDB = () => {
-    const obj = currentLevel.objectives.find(o => o.stepId === 'reviewDBLogs' || o.stepId === 'reviewActivity');
-    if (obj && !completedObjectives.has(obj.id)) {
-      performStep(obj.stepId, true, obj.id);
-      addFeedback('Database access logs reviewed. Suspicious queries found.', 'warning');
-    }
+    tryStep(
+      ['reviewDBLogs', 'reviewActivity', 'reviewConnections', 'auditLogs'],
+      'Database/connection audit logs reviewed — suspicious queries identified.',
+      'warning'
+    );
   };
 
   return (
     <ToolWindow
       id="logAnalyzer"
-      title="LOG ANALYZER — Security Event Monitor"
+      title="LOG ANALYZER — Splunk SIEM Enterprise"
       icon="📋"
       defaultPosition={{ x: 100, y: 100 }}
-      defaultWidth={600}
-      defaultHeight={440}
+      defaultWidth={620}
+      defaultHeight={460}
     >
       <div style={{ fontFamily: 'monospace', height: '100%', display: 'flex', flexDirection: 'column' }}>
-        {/* Filter bar */}
-        <div style={{ padding: '8px 12px', borderBottom: '1px solid rgba(0,255,65,0.15)', display: 'flex', gap: 8, alignItems: 'center' }}>
+        {/* Stats + filter row */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderBottom: '1px solid rgba(0,255,65,0.15)' }}>
           <input
             value={filter}
-            onChange={e => { setFilter(e.target.value); handleFilter(); }}
-            placeholder="Filter logs..."
+            onChange={e => { setFilter(e.target.value); if (e.target.value) handleFilter(); }}
+            placeholder="Search logs (type, level, message)..."
             style={{
-              background: 'transparent',
-              border: '1px solid rgba(0,255,65,0.3)',
-              color: '#00ff41',
-              padding: '5px 10px',
-              fontSize: 11,
-              fontFamily: 'monospace',
-              flex: 1,
-              outline: 'none',
+              background: 'transparent', border: '1px solid rgba(0,255,65,0.3)',
+              color: '#00ff41', padding: '5px 10px', fontSize: 11, fontFamily: 'monospace',
+              flex: 1, outline: 'none',
             }}
           />
-          <button className="cyber-btn" style={{ fontSize: 10, padding: '4px 10px', letterSpacing: 1 }} onClick={handleReviewDB}>
-            REVIEW DB LOGS
-          </button>
+          <div style={{ border: '1px solid rgba(0,255,65,0.15)', padding: '4px 10px', fontSize: 10, color: '#ffa500', flexShrink: 0 }}>
+            {suspiciousCount} ALERTS
+          </div>
+          <div style={{ border: '1px solid rgba(0,255,65,0.15)', padding: '4px 10px', fontSize: 10, color: '#00ff41', flexShrink: 0 }}>
+            {logEntries.length} EVENTS
+          </div>
+        </div>
+
+        {/* Column headers */}
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: '80px 46px 70px 1fr',
+          gap: 8,
+          padding: '5px 12px',
+          fontSize: 9,
+          color: 'rgba(0,255,65,0.35)',
+          letterSpacing: 2,
+          background: 'rgba(0,255,65,0.02)',
+          borderBottom: '1px solid rgba(0,255,65,0.06)',
+        }}>
+          <span>TIMESTAMP</span>
+          <span>TYPE</span>
+          <span>SEVERITY</span>
+          <span>MESSAGE</span>
         </div>
 
         {/* Log entries */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '6px 12px' }}>
+        <div style={{ flex: 1, overflowY: 'auto' }}>
           {filtered.map((entry, idx) => {
-            const originalIdx = LOG_ENTRIES.indexOf(entry);
+            const originalIdx = logEntries.indexOf(entry);
             const isSelected = selectedEntries.has(originalIdx);
             return (
               <div
                 key={originalIdx}
                 onClick={() => handleSelectEntry(originalIdx, entry)}
                 style={{
-                  display: 'flex',
+                  display: 'grid',
+                  gridTemplateColumns: '80px 46px 70px 1fr',
                   gap: 8,
-                  padding: '5px 6px',
-                  marginBottom: 3,
+                  padding: '6px 12px',
                   cursor: 'pointer',
-                  background: isSelected ? 'rgba(0,255,65,0.08)' : entry.suspicious ? 'rgba(255,102,0,0.04)' : 'transparent',
-                  border: `1px solid ${isSelected ? 'rgba(0,255,65,0.4)' : entry.suspicious ? 'rgba(255,102,0,0.2)' : 'transparent'}`,
+                  background: isSelected
+                    ? 'rgba(0,255,65,0.1)'
+                    : entry.suspicious
+                      ? 'rgba(255,102,0,0.05)'
+                      : 'transparent',
+                  borderLeft: `2px solid ${isSelected ? '#00ff41' : entry.suspicious ? 'rgba(255,102,0,0.4)' : 'transparent'}`,
+                  borderBottom: '1px solid rgba(0,255,65,0.04)',
                   transition: 'all 0.15s',
                 }}
               >
-                <span style={{ color: 'rgba(0,255,65,0.4)', fontSize: 10, flexShrink: 0, width: 56 }}>{entry.time}</span>
-                <span style={{ color: 'rgba(0,255,65,0.5)', fontSize: 10, flexShrink: 0, width: 36 }}>{entry.type}</span>
-                <span style={{ color: LEVEL_COLORS[entry.level], fontSize: 10, flexShrink: 0, width: 60 }}>{entry.level}</span>
-                <span style={{ color: entry.suspicious ? '#ffa500' : 'rgba(0,255,65,0.6)', fontSize: 11, flex: 1 }}>
-                  {entry.suspicious && '⚠ '}{entry.message}
+                <span style={{ color: 'rgba(0,255,65,0.45)', fontSize: 10, fontFamily: 'monospace' }}>{entry.time}</span>
+                <span style={{ color: 'rgba(0,255,65,0.55)', fontSize: 10, fontWeight: 700 }}>{entry.type}</span>
+                <span style={{ color: LEVEL_COLORS[entry.level], fontSize: 10, fontWeight: entry.level === 'CRITICAL' ? 700 : 400 }}>
+                  {entry.level}
+                </span>
+                <span style={{ color: entry.suspicious ? '#ffa500' : 'rgba(0,255,65,0.65)', fontSize: 11, lineHeight: 1.35 }}>
+                  {entry.suspicious && <span style={{ color: '#ff6600' }}>⚠ </span>}
+                  {entry.message}
                 </span>
               </div>
             );
           })}
+          {filtered.length === 0 && (
+            <div style={{ textAlign: 'center', color: 'rgba(0,255,65,0.3)', fontSize: 12, marginTop: 24 }}>
+              No log entries match filter.
+            </div>
+          )}
         </div>
 
+        {/* Timeline indicator */}
+        {timelineBuilt && (
+          <div style={{
+            padding: '6px 12px',
+            background: 'rgba(0,255,65,0.06)',
+            borderTop: '1px solid rgba(0,255,65,0.2)',
+            fontSize: 11,
+            color: '#00ff41',
+          }}>
+            ✓ ATTACK TIMELINE: Initial Access → Privilege Escalation → Exfiltration → Anti-forensics
+          </div>
+        )}
+
         {/* Actions */}
-        <div style={{ padding: '8px 12px', borderTop: '1px solid rgba(0,255,65,0.15)', display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        <div style={{ padding: '8px 12px', borderTop: '1px solid rgba(0,255,65,0.15)', display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+          <button className="cyber-btn" style={{ fontSize: 10, padding: '4px 10px', letterSpacing: 1 }} onClick={handleReviewDB}>
+            AUDIT LOGS
+          </button>
           <button className="cyber-btn" style={{ fontSize: 10, padding: '4px 10px', letterSpacing: 1 }} onClick={handleCorrelate}>
-            CORRELATE EVENTS
+            CORRELATE
           </button>
           <button className="cyber-btn" style={{ fontSize: 10, padding: '4px 10px', letterSpacing: 1 }} onClick={handleBuildTimeline}>
             BUILD TIMELINE
           </button>
-          <button className="cyber-btn" style={{ fontSize: 10, padding: '4px 10px', letterSpacing: 1 }} onClick={handleExport}>
-            EXPORT TO SIEM
+          <button
+            className="cyber-btn"
+            style={{ fontSize: 10, padding: '4px 10px', letterSpacing: 1, opacity: exported ? 0.5 : 1 }}
+            onClick={handleExport}
+            disabled={exported}
+          >
+            {exported ? '✓ EXPORTED' : 'EXPORT TO SIEM'}
           </button>
           {selectedEntries.size > 0 && (
-            <span style={{ color: 'rgba(0,255,65,0.4)', fontSize: 10, alignSelf: 'center' }}>
+            <span style={{ color: 'rgba(0,255,65,0.4)', fontSize: 10 }}>
               {selectedEntries.size} selected
             </span>
           )}

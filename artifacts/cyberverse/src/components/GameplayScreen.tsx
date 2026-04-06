@@ -8,6 +8,7 @@ import { LogAnalyzer } from './gameplay/LogAnalyzer';
 import { Browser } from './gameplay/Browser';
 import { FileExplorer } from './gameplay/FileExplorer';
 import { URLInspector } from './gameplay/URLInspector';
+import { levelContent } from '../data/levelContent';
 
 const TOOL_ICONS: Record<string, string> = {
   email: '📧',
@@ -161,6 +162,25 @@ export function GameplayScreen() {
           ABORT
         </button>
       </div>
+
+      {/* Scenario Alert Banner */}
+      {levelContent[currentLevel.id]?.scenarioAlert && (
+        <div style={{
+          background: 'rgba(255,50,0,0.08)',
+          borderBottom: '1px solid rgba(255,80,0,0.35)',
+          padding: '6px 16px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+          flexShrink: 0,
+          animation: 'neonPulse 2s ease-in-out infinite',
+        }}>
+          <span style={{ color: '#ff4400', fontSize: 13, flexShrink: 0 }}>⚠</span>
+          <span style={{ color: '#ffa040', fontSize: 11, fontFamily: 'monospace', letterSpacing: 0.5 }}>
+            {levelContent[currentLevel.id].scenarioAlert}
+          </span>
+        </div>
+      )}
 
       {/* Main area: sidebar + desktop */}
       <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
