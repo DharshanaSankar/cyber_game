@@ -1,0 +1,172 @@
+----------------------------------------
+🎮 COMPLETE GAMEPLAY FLOW (STEP-BY-STEP EXPERIENCE)
+----------------------------------------
+
+The game must follow a clear, cinematic, interactive flow.
+
+----------------------------------------
+🎬 STEP 1: INTRO SEQUENCE
+----------------------------------------
+
+- Show cyber animation:
+  "Initializing System..."
+  "Accessing CyberVerse..."
+  "Loading Secure Environment..."
+
+- Add glitch + typing effect + sound
+
+- Smooth transition
+
+----------------------------------------
+🎯 STEP 2: TITLE SCREEN
+----------------------------------------
+
+Display:
+
+CYBERVERSE
+"Enter the world where security decides survival."
+
+- Show "Start Game" button
+- Add hover animation and click sound
+
+----------------------------------------
+🧠 STEP 3: STORY ENTRY
+----------------------------------------
+
+- Show message:
+
+"You are a Cybersecurity Analyst."
+
+"Multiple threats have been detected in the system."
+
+"Your job is to investigate and secure the system."
+
+----------------------------------------
+📂 STEP 4: LEVEL / CASE SELECTION
+----------------------------------------
+
+- Show Case 01 unlocked
+- Other cases locked
+- Player clicks Case 01
+
+----------------------------------------
+📜 STEP 5: SCENARIO BRIEFING
+----------------------------------------
+
+Display:
+
+- Case Title
+- Description (story-based)
+- Objectives (3–5 tasks)
+
+Example:
+"Case 01: Phishing Breach"
+"A suspicious email has been received..."
+
+Objectives:
+✔ Analyze email  
+✔ Identify malicious link  
+✔ Report attack  
+
+- Show "Start Mission" button
+
+----------------------------------------
+🖥️ STEP 6: ENVIRONMENT LOAD
+----------------------------------------
+
+- Fade into fake OS desktop
+- Load ONLY required tools for that level:
+  (email, browser, antivirus, etc.)
+
+- Show mission objectives panel on screen
+
+----------------------------------------
+🎮 STEP 7: PLAYER INTERACTION (CORE GAMEPLAY)
+----------------------------------------
+
+Player must:
+
+- Click apps (Email, Browser, Files, etc.)
+- Inspect data (links, files, logs)
+- Use tools (scan, block, analyze)
+- Type commands in terminal (optional)
+
+Game must:
+- Track every action
+- Provide feedback (popup, alert, animation)
+
+----------------------------------------
+⚠️ STEP 8: DECISION & CONSEQUENCES
+----------------------------------------
+
+- Correct action:
+  → Show success feedback
+  → Continue mission
+
+- Wrong action:
+  → Show warning
+  → Increase risk meter
+  → Show consequences animation
+
+----------------------------------------
+🎯 STEP 9: MISSION COMPLETION CHECK
+----------------------------------------
+
+When all required steps are completed:
+
+IF SUCCESS:
+- Show full screen:
+  "MISSION COMPLETED ✅"
+- Caption:
+  "Threat successfully neutralized. System secured."
+
+IF FAILED:
+- Show:
+  "MISSION FAILED ❌"
+- Caption:
+  "Security breach detected. System compromised."
+
+----------------------------------------
+🔄 STEP 10: TRANSITION
+----------------------------------------
+
+- Smooth fade or glitch animation
+- Move to learning screen
+
+----------------------------------------
+🧠 STEP 11: LEARNING SUMMARY (VERY IMPORTANT)
+----------------------------------------
+
+Display clearly:
+
+1. Attack Overview
+2. What Happened
+3. Your Actions
+4. Correct Solution
+5. Prevention Tips
+
+- Use typing animation
+- Highlight key points
+
+----------------------------------------
+➡️ STEP 12: NEXT LEVEL
+----------------------------------------
+
+- Show "Next Case" button
+- Unlock next level
+- Repeat flow
+
+----------------------------------------
+🔁 FULL LOOP
+----------------------------------------
+
+Intro → Start → Case → Brief → Environment → Solve → Result → Learn → Next
+
+----------------------------------------
+IMPORTANT:
+----------------------------------------
+
+- Every level must follow this exact flow
+- No skipping steps
+- Must feel like a real cyber investigation
+- Focus on interaction, not guessing

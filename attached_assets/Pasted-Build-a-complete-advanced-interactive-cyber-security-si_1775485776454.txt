@@ -1,0 +1,263 @@
+Build a complete, advanced interactive cyber security simulation GAME using HTML, CSS, and JavaScript.
+
+GAME TITLE:
+CyberVerse
+
+CAPTION:
+"Enter the world where security decides survival."
+
+----------------------------------------
+🎬 INTRO ANIMATION (VERY IMPORTANT)
+----------------------------------------
+
+When the game loads:
+
+1. Show cyber-themed animation:
+   - Glitch effect
+   - Scanning lines
+   - Binary/code animation
+   - Typing text: "Initializing System..."
+
+2. Add cyber sound effects:
+   - Digital boot sound
+   - Typing sound
+   - Glitch sound
+
+3. Smooth transition (fade + zoom)
+
+4. Then display:
+
+   CYBERVERSE (big glowing text)
+   "Enter the world where security decides survival."
+
+5. Show "Start Game" button
+
+----------------------------------------
+🎮 GAME FLOW (MANDATORY)
+----------------------------------------
+
+1. Start Screen (after intro)
+2. Scenario Screen
+3. Gameplay Environment
+4. Result Screen (Mission Completed / Failed)
+5. Learning Summary Screen
+6. Next Level System
+
+----------------------------------------
+🧠 LEVEL SYSTEM (20 LEVELS REQUIRED)
+----------------------------------------
+
+Create 20 levels with increasing difficulty.
+
+Each level must include:
+- id
+- title (Case style)
+- description
+- objectives (3–5 tasks)
+- environment (tools required)
+- correctSteps (multi-step solution)
+- summary (attack explanation + prevention)
+
+Example structure:
+
+const levels = [
+  {
+    id: 1,
+    title: "Case 01: Phishing Breach",
+    description: "A suspicious email is received.",
+    objectives: [
+      "Open email",
+      "Inspect sender",
+      "Check link",
+      "Report phishing"
+    ],
+    environment: ["email", "urlTool"],
+    correctSteps: ["openEmail", "checkDomain", "inspectLink", "reportEmail"],
+    summary: {
+      attack: "Phishing attacks trick users into clicking malicious links.",
+      solution: "Always verify sender and avoid suspicious links.",
+      prevention: "Use email filters and user awareness."
+    }
+  }
+];
+
+----------------------------------------
+🧩 LEVEL THEMES (UP TO 20)
+----------------------------------------
+
+1. Phishing Attack
+2. Spear Phishing
+3. Fake Login Page
+4. Weak Password Attack
+5. Brute Force Attack
+6. Malware Infection
+7. Trojan File
+8. Ransomware
+9. Spyware Detection
+10. Network Intrusion
+11. Suspicious IP Blocking
+12. SQL Injection
+13. XSS Attack
+14. Data Breach Analysis
+15. Insider Threat
+16. Social Engineering Chat
+17. USB Attack Simulation
+18. Log Analysis Case
+19. Advanced Persistent Threat
+20. FINAL: Full System Attack
+
+----------------------------------------
+🖥️ DYNAMIC ENVIRONMENT SYSTEM
+----------------------------------------
+
+For each level:
+
+- Load only required tools/apps
+- Reset environment every time
+- Show mission objectives panel
+
+Tools:
+- Email Client
+- Browser
+- File Explorer
+- Terminal
+- Antivirus
+- Firewall
+- Network Monitor
+- URL Inspector
+- Log Analyzer
+
+----------------------------------------
+💻 TERMINAL COMMAND SYSTEM
+----------------------------------------
+
+Simulate commands:
+
+help
+scan
+delete [file]
+quarantine [file]
+block [ip]
+logs
+clear
+secure
+
+Commands should:
+- Show animated output
+- Trigger real game logic
+
+----------------------------------------
+🎯 GAME LOGIC
+----------------------------------------
+
+- Track playerSteps
+- Validate step-by-step
+- Show warnings for wrong actions
+- Increase risk meter
+
+Correct completion → success  
+Wrong actions → increase risk (no time-based failure)
+
+----------------------------------------
+🎯 MISSION RESULT SYSTEM
+----------------------------------------
+
+After each level:
+
+If SUCCESS:
+- Show large animated text:
+  "MISSION COMPLETED ✅"
+- Green glowing effect
+- Caption:
+  "Threat successfully neutralized. System secured."
+
+If FAILED:
+- Show large animated text:
+  "MISSION FAILED ❌"
+- Red glitch/shake effect
+- Caption:
+  "Security breach detected. System compromised."
+
+----------------------------------------
+🎬 TRANSITION AFTER RESULT
+----------------------------------------
+
+- Smooth fade/glitch transition
+- Automatically go to Learning Summary Screen
+
+----------------------------------------
+🧠 LEARNING SUMMARY SCREEN
+----------------------------------------
+
+After each level display:
+
+1. Attack Overview
+2. What Happened
+3. Your Actions
+4. Correct Solution
+5. Prevention Tips
+
+- Use animations and typing effects
+- Make it educational and clear
+
+----------------------------------------
+🎨 UI DESIGN
+----------------------------------------
+
+- Dark hacker theme (black background)
+- Neon green text
+- Red alerts
+- Fake OS desktop
+- Draggable windows
+- Highlight required tools
+
+----------------------------------------
+🎞️ ANIMATIONS
+----------------------------------------
+
+- Glitch effects
+- Fade transitions
+- Typing text animation
+- Scan animations
+- Window open/close animations
+- Attack visual effects
+
+----------------------------------------
+🔊 SOUND
+----------------------------------------
+
+- Boot sound
+- Notification sound
+- Error alerts
+- Success sound
+- Background cyber ambience
+
+----------------------------------------
+✨ EXTRA FEATURES
+----------------------------------------
+
+- Progress bar (NOT timer)
+- Risk meter (based on mistakes)
+- Level unlock system
+- AI hint assistant
+- Multiple endings
+
+----------------------------------------
+⏱️ IMPORTANT: NO TIMER
+----------------------------------------
+
+- Do NOT include any countdown or time limit
+- Player can take unlimited time per level
+- Failure should occur ONLY due to wrong actions
+
+----------------------------------------
+IMPORTANT RULES:
+----------------------------------------
+
+- This must feel like a real cyber lab game
+- NOT a quiz
+- Player must solve problems using tools
+- Environment must change per level
+- Each level must have multiple steps
+- Always show mission result + learning summary
+- Code must be modular and well-commented

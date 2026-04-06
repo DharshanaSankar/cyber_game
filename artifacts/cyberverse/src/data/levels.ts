@@ -1,0 +1,438 @@
+export interface LevelObjective {
+  id: string;
+  label: string;
+  stepId: string;
+}
+
+export interface LevelSummary {
+  attack: string;
+  whatHappened: string;
+  prevention: string;
+}
+
+export interface Level {
+  id: number;
+  title: string;
+  description: string;
+  objectives: LevelObjective[];
+  tools: string[];
+  correctSteps: string[];
+  summary: LevelSummary;
+  difficulty: 'Easy' | 'Medium' | 'Hard' | 'Expert';
+  hint: string;
+}
+
+export const levels: Level[] = [
+  {
+    id: 1,
+    title: "Case 01: Phishing Breach",
+    description: "A suspicious email has arrived in the corporate inbox. The sender claims to be from IT support asking employees to verify their credentials immediately. Multiple employees have already clicked the link.",
+    objectives: [
+      { id: "obj1", label: "Open the suspicious email", stepId: "openEmail" },
+      { id: "obj2", label: "Inspect the sender domain", stepId: "checkDomain" },
+      { id: "obj3", label: "Analyze the embedded link", stepId: "inspectLink" },
+      { id: "obj4", label: "Report and quarantine the email", stepId: "reportEmail" },
+    ],
+    tools: ["email", "urlInspector"],
+    correctSteps: ["openEmail", "checkDomain", "inspectLink", "reportEmail"],
+    difficulty: "Easy",
+    hint: "Start by opening the email client, then carefully examine the sender's email address. Use the URL Inspector tool to analyze any links before clicking.",
+    summary: {
+      attack: "Phishing attacks use deceptive emails that mimic legitimate organizations to steal credentials or install malware. Attackers craft convincing messages with urgency to bypass critical thinking.",
+      whatHappened: "An attacker spoofed an IT support email address and sent a mass phishing email. The link directed users to a fake login page that harvested their credentials. Several employees entered their passwords before the attack was detected.",
+      prevention: "Enable email filtering and anti-phishing tools. Train employees to verify sender domains carefully. Implement multi-factor authentication so stolen passwords alone cannot grant access. Use email authentication protocols (SPF, DKIM, DMARC).",
+    },
+  },
+  {
+    id: 2,
+    title: "Case 02: Spear Phishing",
+    description: "The CEO received a highly personalized email from a 'Board Member' requesting an urgent wire transfer. The email references last week's board meeting and uses the board member's real name.",
+    objectives: [
+      { id: "obj1", label: "Read the suspicious email", stepId: "openEmail" },
+      { id: "obj2", label: "Cross-reference sender identity", stepId: "verifyIdentity" },
+      { id: "obj3", label: "Check email headers", stepId: "checkHeaders" },
+      { id: "obj4", label: "Block sender and alert security team", stepId: "blockSender" },
+      { id: "obj5", label: "File incident report", stepId: "fileReport" },
+    ],
+    tools: ["email", "logAnalyzer"],
+    correctSteps: ["openEmail", "verifyIdentity", "checkHeaders", "blockSender", "fileReport"],
+    difficulty: "Easy",
+    hint: "Spear phishing uses personal information to seem credible. Always verify financial requests through a separate communication channel.",
+    summary: {
+      attack: "Spear phishing targets specific individuals using researched personal details to craft convincing attacks. Business Email Compromise (BEC) attacks targeting executives cost businesses billions annually.",
+      whatHappened: "An attacker researched the company's board members on LinkedIn and the company website. They created a spoofed email address mimicking a board member and crafted a targeted message referencing real events to gain trust.",
+      prevention: "Implement strict financial transfer verification protocols requiring phone confirmation. Use email header analysis tools. Train executives specifically on BEC attacks. Set up out-of-band verification for all financial requests.",
+    },
+  },
+  {
+    id: 3,
+    title: "Case 03: Fake Login Page",
+    description: "Users are being redirected to what appears to be the company login portal, but something seems off. The security team has received reports of credentials being stolen after logging in.",
+    objectives: [
+      { id: "obj1", label: "Navigate to the suspicious URL", stepId: "openBrowser" },
+      { id: "obj2", label: "Inspect the SSL certificate", stepId: "checkCertificate" },
+      { id: "obj3", label: "Analyze page source code", stepId: "inspectSource" },
+      { id: "obj4", label: "Block the malicious domain", stepId: "blockDomain" },
+    ],
+    tools: ["browser", "urlInspector", "firewall"],
+    correctSteps: ["openBrowser", "checkCertificate", "inspectSource", "blockDomain"],
+    difficulty: "Easy",
+    hint: "Look carefully at the URL in the browser. Check the SSL certificate validity and examine the page source for signs of a credential harvesting form.",
+    summary: {
+      attack: "Credential harvesting pages are clones of legitimate websites designed to steal login information. They often use lookalike domains (typosquatting) and even valid SSL certificates to appear legitimate.",
+      whatHappened: "Attackers registered a domain nearly identical to the company's real domain and cloned the login page. They redirected traffic using a phishing email campaign and collected credentials as employees tried to log in.",
+      prevention: "Train users to check URLs carefully before entering credentials. Implement browser-based phishing protection. Use password managers that detect URL mismatches. Deploy multi-factor authentication to limit damage from credential theft.",
+    },
+  },
+  {
+    id: 4,
+    title: "Case 04: Weak Password Attack",
+    description: "The database has logged thousands of failed login attempts against user accounts. Some accounts may have been compromised. The attack started 2 hours ago and is ongoing.",
+    objectives: [
+      { id: "obj1", label: "Open the log analyzer", stepId: "openLogs" },
+      { id: "obj2", label: "Identify suspicious login patterns", stepId: "analyzePatterns" },
+      { id: "obj3", label: "Run password security audit", stepId: "auditPasswords" },
+      { id: "obj4", label: "Lock compromised accounts", stepId: "lockAccounts" },
+      { id: "obj5", label: "Enforce password policy", stepId: "enforcePolicy" },
+    ],
+    tools: ["logAnalyzer", "terminal", "firewall"],
+    correctSteps: ["openLogs", "analyzePatterns", "auditPasswords", "lockAccounts", "enforcePolicy"],
+    difficulty: "Medium",
+    hint: "Start with the Log Analyzer to find attack patterns. Look for multiple failed attempts from the same IP. Use the terminal to run security commands.",
+    summary: {
+      attack: "Dictionary attacks use lists of common passwords and variations to crack weak accounts. Simple passwords like 'password123' or 'company2024' are cracked in seconds using automated tools.",
+      whatHappened: "An attacker ran an automated dictionary attack against employee login portals. Accounts with weak passwords like names, dates, or common words were successfully compromised within minutes.",
+      prevention: "Enforce strong password policies requiring length, complexity, and uniqueness. Implement account lockout after failed attempts. Deploy multi-factor authentication. Use a centralized identity management system with breach detection.",
+    },
+  },
+  {
+    id: 5,
+    title: "Case 05: Brute Force Attack",
+    description: "Critical admin panel is under brute force attack. Automated tools are trying thousands of password combinations per second. System performance is degrading.",
+    objectives: [
+      { id: "obj1", label: "Monitor network traffic", stepId: "monitorNetwork" },
+      { id: "obj2", label: "Identify attacking IP addresses", stepId: "identifyIPs" },
+      { id: "obj3", label: "Block attacking IPs at firewall", stepId: "blockIPs" },
+      { id: "obj4", label: "Enable rate limiting", stepId: "rateLimit" },
+    ],
+    tools: ["networkMonitor", "firewall", "terminal"],
+    correctSteps: ["monitorNetwork", "identifyIPs", "blockIPs", "rateLimit"],
+    difficulty: "Medium",
+    hint: "Monitor the network to identify the attacking IPs. Use the firewall to block them, then enable rate limiting to prevent future attacks.",
+    summary: {
+      attack: "Brute force attacks systematically try every possible password combination. With modern hardware, simple 8-character passwords can be cracked in hours. Distributed attacks from botnets make IP blocking alone insufficient.",
+      whatHappened: "An attacker deployed a botnet to distribute brute force attempts across thousands of IP addresses, bypassing simple rate limits. The high volume of requests was also causing a denial-of-service effect on legitimate users.",
+      prevention: "Implement progressive rate limiting, CAPTCHA, and account lockouts. Use geo-blocking for admin interfaces. Deploy Web Application Firewalls (WAF). Consider moving admin portals to non-standard ports or VPN-only access.",
+    },
+  },
+  {
+    id: 6,
+    title: "Case 06: Malware Infection",
+    description: "An employee's workstation is behaving strangely. Programs are opening and closing automatically, and the system is slow. The antivirus may have been disabled.",
+    objectives: [
+      { id: "obj1", label: "Run antivirus scan", stepId: "runScan" },
+      { id: "obj2", label: "Review infected files in explorer", stepId: "reviewFiles" },
+      { id: "obj3", label: "Quarantine malicious files", stepId: "quarantineFiles" },
+      { id: "obj4", label: "Delete malware artifacts", stepId: "deleteFiles" },
+      { id: "obj5", label: "Restore system security settings", stepId: "restoreSettings" },
+    ],
+    tools: ["antivirus", "fileExplorer", "terminal"],
+    correctSteps: ["runScan", "reviewFiles", "quarantineFiles", "deleteFiles", "restoreSettings"],
+    difficulty: "Medium",
+    hint: "Always run a full scan first before touching files. Quarantine before deleting to preserve evidence. Never just delete without scanning first.",
+    summary: {
+      attack: "Malware encompasses any malicious software including viruses, worms, and RATs (Remote Access Trojans). Modern malware often disables security tools first to ensure persistence.",
+      whatHappened: "The employee downloaded what appeared to be a legitimate software update from a compromised website. The malware disabled Windows Defender on installation and established persistence via registry modifications and scheduled tasks.",
+      prevention: "Keep antivirus software updated and never disable it. Download software only from official sources. Implement application allowlisting. Use endpoint detection and response (EDR) solutions that can detect behavioral anomalies.",
+    },
+  },
+  {
+    id: 7,
+    title: "Case 07: Trojan Horse",
+    description: "An employee received a 'free productivity tool' via email. After installation, it appeared to work normally, but the network monitor is showing unusual outbound connections.",
+    objectives: [
+      { id: "obj1", label: "Inspect suspicious process in file explorer", stepId: "inspectProcess" },
+      { id: "obj2", label: "Monitor outbound network connections", stepId: "monitorConnections" },
+      { id: "obj3", label: "Scan the file with antivirus", stepId: "scanFile" },
+      { id: "obj4", label: "Terminate the malicious process", stepId: "terminateProcess" },
+      { id: "obj5", label: "Block command & control server", stepId: "blockC2" },
+    ],
+    tools: ["fileExplorer", "networkMonitor", "antivirus", "firewall"],
+    correctSteps: ["inspectProcess", "monitorConnections", "scanFile", "terminateProcess", "blockC2"],
+    difficulty: "Medium",
+    hint: "A Trojan looks legitimate but hides malicious functionality. Check running processes and their network connections for unusual behavior.",
+    summary: {
+      attack: "Trojans disguise themselves as legitimate software while performing malicious actions in the background. They commonly establish command-and-control (C2) channels to receive instructions from attackers.",
+      whatHappened: "The 'productivity tool' contained a Remote Access Trojan (RAT) that connected to an attacker's C2 server. This allowed the attacker to exfiltrate data, capture screenshots, and potentially use the system as a pivot point into the network.",
+      prevention: "Never install software from unofficial sources. Implement application allowlisting. Monitor outbound connections for unusual destinations. Segment the network to limit blast radius. Use DLP tools to prevent data exfiltration.",
+    },
+  },
+  {
+    id: 8,
+    title: "Case 08: Ransomware Attack",
+    description: "CRITICAL ALERT: Files across the network are being encrypted. Employees are seeing ransom notes demanding cryptocurrency payment. The attack is spreading rapidly through network shares.",
+    objectives: [
+      { id: "obj1", label: "Isolate infected systems from network", stepId: "isolateSystems" },
+      { id: "obj2", label: "Identify ransomware variant", stepId: "identifyVariant" },
+      { id: "obj3", label: "Stop encryption process via terminal", stepId: "stopEncryption" },
+      { id: "obj4", label: "Preserve encrypted files for recovery", stepId: "preserveFiles" },
+      { id: "obj5", label: "Initiate backup restoration", stepId: "restoreBackup" },
+    ],
+    tools: ["networkMonitor", "terminal", "fileExplorer", "antivirus"],
+    correctSteps: ["isolateSystems", "identifyVariant", "stopEncryption", "preserveFiles", "restoreBackup"],
+    difficulty: "Hard",
+    hint: "Speed is critical in ransomware attacks. Isolate first to prevent spread, then identify the strain to find the best recovery approach. Never pay the ransom.",
+    summary: {
+      attack: "Ransomware encrypts victim files and demands payment for the decryption key. Modern ransomware uses military-grade encryption making recovery without backups nearly impossible. Double extortion attacks also threaten to leak stolen data.",
+      whatHappened: "The ransomware entered through a phishing email attachment and spread laterally through the network using stolen credentials and SMB vulnerabilities. It encrypted files and deleted shadow copies to prevent easy recovery.",
+      prevention: "Maintain offline, air-gapped backups tested regularly. Segment networks to prevent lateral movement. Patch systems promptly, especially SMB vulnerabilities. Implement the 3-2-1 backup rule: 3 copies, 2 different media, 1 off-site.",
+    },
+  },
+  {
+    id: 9,
+    title: "Case 09: Spyware Detection",
+    description: "An employee suspects their computer is being monitored. Webcam indicator light activates unexpectedly, keystrokes seem to be logged, and browser history is being accessed without their knowledge.",
+    objectives: [
+      { id: "obj1", label: "Scan for spyware with antivirus", stepId: "spywareScan" },
+      { id: "obj2", label: "Review running processes", stepId: "reviewProcesses" },
+      { id: "obj3", label: "Check active network connections", stepId: "checkConnections" },
+      { id: "obj4", label: "Remove spyware components", stepId: "removeSpyware" },
+    ],
+    tools: ["antivirus", "fileExplorer", "networkMonitor"],
+    correctSteps: ["spywareScan", "reviewProcesses", "checkConnections", "removeSpyware"],
+    difficulty: "Medium",
+    hint: "Spyware often hides as a legitimate system process. Check for processes accessing the camera, microphone, or making unusual network calls.",
+    summary: {
+      attack: "Spyware secretly monitors user activity including keystrokes, webcam feeds, screenshots, and browsing history. Commercial spyware (stalkerware) is often sold legally but used for harmful surveillance.",
+      whatHappened: "A sophisticated keylogger and screen capture spyware was installed through a compromised software bundle. It ran as a disguised system process, capturing credentials and sensitive documents and transmitting them to an attacker's server.",
+      prevention: "Install software only from trusted sources. Use endpoint protection with behavioral detection. Cover webcams when not in use. Implement privacy screens on sensitive workstations. Regularly audit running processes and network connections.",
+    },
+  },
+  {
+    id: 10,
+    title: "Case 10: Network Intrusion",
+    description: "The network monitoring system has detected unusual traffic patterns. An unauthorized device appears to be accessing internal resources and moving laterally through the network.",
+    objectives: [
+      { id: "obj1", label: "Open network monitor", stepId: "openNetworkMonitor" },
+      { id: "obj2", label: "Identify unauthorized device", stepId: "identifyDevice" },
+      { id: "obj3", label: "Trace lateral movement path", stepId: "tracePath" },
+      { id: "obj4", label: "Block intruder at firewall", stepId: "blockIntruder" },
+      { id: "obj5", label: "Analyze intrusion logs", stepId: "analyzeLogs" },
+    ],
+    tools: ["networkMonitor", "firewall", "logAnalyzer"],
+    correctSteps: ["openNetworkMonitor", "identifyDevice", "tracePath", "blockIntruder", "analyzeLogs"],
+    difficulty: "Hard",
+    hint: "Monitor network traffic for devices that don't belong. Look for unusual patterns like scanning behavior or connections to sensitive resources.",
+    summary: {
+      attack: "Network intrusions involve unauthorized access to internal network resources. Lateral movement describes attackers pivoting from one compromised system to others to expand access and reach valuable targets.",
+      whatHappened: "An attacker gained initial access through a vulnerable VPN appliance, then moved laterally through the network using pass-the-hash attacks. They accessed multiple internal servers before being detected.",
+      prevention: "Segment networks with VLANs and zero-trust principles. Patch VPN and perimeter devices immediately. Implement network behavioral analytics to detect unusual movement. Deploy honeypots to detect lateral movement early.",
+    },
+  },
+  {
+    id: 11,
+    title: "Case 11: Suspicious IP Blocking",
+    description: "Threat intelligence feeds have flagged multiple IP addresses attempting to probe the network. Some IPs are associated with known APT groups. Port scanning activity is increasing.",
+    objectives: [
+      { id: "obj1", label: "Review threat intelligence alerts", stepId: "reviewAlerts" },
+      { id: "obj2", label: "Correlate IPs with threat feeds", stepId: "correlateIPs" },
+      { id: "obj3", label: "Create firewall block rules", stepId: "createRules" },
+      { id: "obj4", label: "Verify blocks are effective", stepId: "verifyBlocks" },
+    ],
+    tools: ["networkMonitor", "firewall", "logAnalyzer"],
+    correctSteps: ["reviewAlerts", "correlateIPs", "createRules", "verifyBlocks"],
+    difficulty: "Medium",
+    hint: "Use threat intelligence to identify malicious IPs, then create precise firewall rules. Always verify your blocks are working correctly.",
+    summary: {
+      attack: "IP-based attacks include port scanning (reconnaissance), DDoS, and connection attempts from known malicious hosts. Threat intelligence sharing helps organizations proactively block known bad actors.",
+      whatHappened: "The attacking IPs were part of a coordinated reconnaissance effort, likely identifying targets for a future campaign. The port scanning mapped open services and potential vulnerabilities.",
+      prevention: "Subscribe to threat intelligence feeds and automate IOC (Indicators of Compromise) blocking. Implement geofencing for sensitive services. Use IPS/IDS to detect and block scanning automatically. Monitor dark web for mentions of your organization.",
+    },
+  },
+  {
+    id: 12,
+    title: "Case 12: SQL Injection",
+    description: "The web application's database is behaving erratically. Error messages containing database information are appearing in the application. User data may have been accessed or modified.",
+    objectives: [
+      { id: "obj1", label: "Review application error logs", stepId: "reviewErrorLogs" },
+      { id: "obj2", label: "Identify injection points in browser", stepId: "identifyInjection" },
+      { id: "obj3", label: "Analyze database query logs", stepId: "analyzeLogs" },
+      { id: "obj4", label: "Deploy Web Application Firewall rules", stepId: "deployWAF" },
+    ],
+    tools: ["browser", "logAnalyzer", "firewall"],
+    correctSteps: ["reviewErrorLogs", "identifyInjection", "analyzeLogs", "deployWAF"],
+    difficulty: "Hard",
+    hint: "SQL injection exploits unsanitized input. Check error logs for SQL syntax in requests, identify vulnerable form fields, then implement WAF protections.",
+    summary: {
+      attack: "SQL injection allows attackers to manipulate database queries by inserting malicious SQL code into user input fields. It can lead to authentication bypass, data theft, data modification, or complete database destruction.",
+      whatHappened: "The application failed to sanitize user input in the search field. An attacker used UNION-based SQL injection to extract the entire user database, including hashed passwords and personal information.",
+      prevention: "Use parameterized queries/prepared statements exclusively. Never concatenate user input into SQL queries. Implement input validation and output encoding. Deploy a WAF. Apply the principle of least privilege to database accounts.",
+    },
+  },
+  {
+    id: 13,
+    title: "Case 13: XSS Attack",
+    description: "Users are reporting that the company forum is displaying pop-ups and redirecting to external sites. Their session cookies may have been stolen, leading to account hijacking.",
+    objectives: [
+      { id: "obj1", label: "Inspect forum pages in browser", stepId: "inspectPages" },
+      { id: "obj2", label: "Identify malicious scripts", stepId: "findScripts" },
+      { id: "obj3", label: "Analyze affected user sessions", stepId: "analyzeSessions" },
+      { id: "obj4", label: "Clean injected content and patch", stepId: "cleanContent" },
+    ],
+    tools: ["browser", "logAnalyzer"],
+    correctSteps: ["inspectPages", "findScripts", "analyzeSessions", "cleanContent"],
+    difficulty: "Hard",
+    hint: "XSS injects scripts into web pages. Open the browser, look for injected JavaScript in page content, then check logs for session theft activity.",
+    summary: {
+      attack: "Cross-Site Scripting (XSS) injects malicious scripts into web pages viewed by other users. Stored XSS persists in the database and runs every time a page is loaded, affecting all visitors.",
+      whatHappened: "An attacker posted a forum message containing an obfuscated JavaScript payload. Every user who viewed the post had their session cookie stolen and sent to the attacker's server, allowing session hijacking.",
+      prevention: "Implement strict Content Security Policy (CSP) headers. Sanitize and encode all user-generated content before rendering. Use HttpOnly and Secure flags on cookies. Implement XSS filters in the WAF. Conduct regular security code reviews.",
+    },
+  },
+  {
+    id: 14,
+    title: "Case 14: Data Breach Analysis",
+    description: "A major data breach has been discovered. Employee and customer PII may have been exfiltrated. The extent of the breach and the attack vector are unknown. Regulatory notification may be required.",
+    objectives: [
+      { id: "obj1", label: "Review database access logs", stepId: "reviewDBLogs" },
+      { id: "obj2", label: "Identify exfiltrated data scope", stepId: "identifyScope" },
+      { id: "obj3", label: "Trace initial attack vector", stepId: "traceVector" },
+      { id: "obj4", label: "Contain ongoing access", stepId: "containAccess" },
+      { id: "obj5", label: "Document breach for reporting", stepId: "documentBreach" },
+    ],
+    tools: ["logAnalyzer", "networkMonitor", "fileExplorer"],
+    correctSteps: ["reviewDBLogs", "identifyScope", "traceVector", "containAccess", "documentBreach"],
+    difficulty: "Hard",
+    hint: "Treat breach analysis methodically. Start with logs to understand what happened, identify the scope, then contain before documenting for compliance.",
+    summary: {
+      attack: "Data breaches result in unauthorized access to sensitive information. They often go undetected for months (average 200+ days) giving attackers time to exfiltrate massive amounts of data.",
+      whatHappened: "An attacker maintained persistent access for three months through a compromised service account. They exfiltrated customer PII, financial records, and proprietary business data in small chunks to avoid triggering data loss prevention alerts.",
+      prevention: "Implement data loss prevention (DLP) solutions. Monitor for unusual data access patterns with UEBA tools. Segment sensitive data and apply strict access controls. Conduct regular access reviews. Test incident response plans with tabletop exercises.",
+    },
+  },
+  {
+    id: 15,
+    title: "Case 15: Insider Threat",
+    description: "A disgruntled former employee's account was not fully disabled after termination. Suspicious activity has been detected — files are being downloaded and emails forwarded to external addresses.",
+    objectives: [
+      { id: "obj1", label: "Review the terminated employee's account activity", stepId: "reviewActivity" },
+      { id: "obj2", label: "Identify data exfiltration attempts", stepId: "identifyExfiltration" },
+      { id: "obj3", label: "Disable all remaining account access", stepId: "disableAccounts" },
+      { id: "obj4", label: "Revoke active sessions and tokens", stepId: "revokeSessions" },
+    ],
+    tools: ["logAnalyzer", "fileExplorer", "terminal"],
+    correctSteps: ["reviewActivity", "identifyExfiltration", "disableAccounts", "revokeSessions"],
+    difficulty: "Medium",
+    hint: "Insider threats are often discovered late. Check all logs for the specific user, identify what was accessed or downloaded, then shut down every access path.",
+    summary: {
+      attack: "Insider threats come from current or former employees, contractors, or partners who misuse their legitimate access. They are particularly dangerous because they know the systems and may have elevated privileges.",
+      whatHappened: "The former employee's account remained active in several SaaS applications not connected to the main directory. They used this access to download customer databases and forward sensitive communications to a competitor.",
+      prevention: "Implement a comprehensive offboarding checklist covering all systems. Use an Identity Governance platform for centralized access management. Conduct regular access reviews. Monitor for unusual activity with UEBA tools. Apply least-privilege principles from day one.",
+    },
+  },
+  {
+    id: 16,
+    title: "Case 16: Social Engineering Chat",
+    description: "An employee is chatting with someone claiming to be from vendor IT support, requesting remote access to 'fix a billing issue.' The request is becoming increasingly urgent and pressured.",
+    objectives: [
+      { id: "obj1", label: "Review the chat transcript", stepId: "readChat" },
+      { id: "obj2", label: "Verify vendor identity through official channels", stepId: "verifyVendor" },
+      { id: "obj3", label: "Identify social engineering tactics used", stepId: "identifyTactics" },
+      { id: "obj4", label: "Terminate connection and report", stepId: "terminateReport" },
+    ],
+    tools: ["email", "logAnalyzer"],
+    correctSteps: ["readChat", "verifyVendor", "identifyTactics", "terminateReport"],
+    difficulty: "Medium",
+    hint: "Social engineers use urgency, authority, and fear to pressure victims. Slow down, verify independently, and never grant access under pressure.",
+    summary: {
+      attack: "Social engineering manipulates human psychology rather than technical vulnerabilities. Techniques include pretexting (fabricating scenarios), authority exploitation, urgency creation, and reciprocity pressure.",
+      whatHappened: "The attacker posed as a trusted vendor using spoofed caller ID and knowledge of the company's billing system obtained from LinkedIn research. They used urgency and authority to pressure the employee into granting remote access.",
+      prevention: "Establish call-back verification procedures for all remote access requests. Train employees on social engineering tactics. Create a culture where questioning suspicious requests is encouraged, not penalized. Implement strict remote access policies requiring ticket numbers.",
+    },
+  },
+  {
+    id: 17,
+    title: "Case 17: USB Attack",
+    description: "Unknown USB drives labeled 'Payroll Data Q4' have appeared in the parking lot and break rooms. Several employees have plugged them in out of curiosity. Multiple workstations now show signs of compromise.",
+    objectives: [
+      { id: "obj1", label: "Scan affected workstations", stepId: "scanWorkstations" },
+      { id: "obj2", label: "Identify USB malware payload", stepId: "identifyPayload" },
+      { id: "obj3", label: "Quarantine infected machines", stepId: "quarantineMachines" },
+      { id: "obj4", label: "Disable USB ports across network", stepId: "disableUSB" },
+      { id: "obj5", label: "Recover clean system state", stepId: "recoverSystems" },
+    ],
+    tools: ["antivirus", "fileExplorer", "terminal", "networkMonitor"],
+    correctSteps: ["scanWorkstations", "identifyPayload", "quarantineMachines", "disableUSB", "recoverSystems"],
+    difficulty: "Hard",
+    hint: "USB attacks spread quickly. Scan all potentially affected machines first to understand the scope, then contain before recovery.",
+    summary: {
+      attack: "USB-based attacks (baiting) exploit human curiosity. Specially crafted USB drives can automatically execute malware, emulate a keyboard (HID attack), or install backdoors when plugged in — even on locked systems.",
+      whatHappened: "The USB drives contained a Rubber Ducky script that automatically opened a PowerShell window and downloaded a backdoor. The label 'Payroll Data' ensured high plug-in rates among curious employees.",
+      prevention: "Disable AutoPlay and AutoRun on all systems. Block unauthorized USB devices using endpoint management tools. Train employees never to plug in unknown devices. Conduct security awareness training including physical security.",
+    },
+  },
+  {
+    id: 18,
+    title: "Case 18: Log Analysis",
+    description: "Something suspicious happened overnight. The security team noticed anomalies in the morning but the logs are massive and confusing. A careful analysis is needed to reconstruct the attack timeline.",
+    objectives: [
+      { id: "obj1", label: "Filter logs by time range", stepId: "filterLogs" },
+      { id: "obj2", label: "Identify anomalous entries", stepId: "findAnomalies" },
+      { id: "obj3", label: "Correlate events across systems", stepId: "correlateEvents" },
+      { id: "obj4", label: "Build attack timeline", stepId: "buildTimeline" },
+      { id: "obj5", label: "Export findings for SIEM", stepId: "exportFindings" },
+    ],
+    tools: ["logAnalyzer", "terminal"],
+    correctSteps: ["filterLogs", "findAnomalies", "correlateEvents", "buildTimeline", "exportFindings"],
+    difficulty: "Expert",
+    hint: "Log analysis requires patience and correlation. Filter by time, look for privilege escalation events, failed attempts followed by success, and unusual access times.",
+    summary: {
+      attack: "Log analysis is a critical forensic skill. Attackers often try to cover their tracks by clearing logs, but traces remain in other systems. Cross-correlation between different log sources reveals the full picture.",
+      whatHappened: "The logs showed an attacker who gained access via a compromised admin account at 2 AM, escalated privileges, accessed the crown jewels database, and deleted application logs — but failed to clear network flow logs which revealed the full attack.",
+      prevention: "Centralize logs in a SIEM that attackers cannot access. Set immutable log storage. Enable detailed audit logging on all critical systems. Set up real-time alerting for suspicious log patterns. Retain logs for minimum 12 months.",
+    },
+  },
+  {
+    id: 19,
+    title: "Case 19: Advanced Persistent Threat",
+    description: "A nation-state level APT has been in the network for an unknown period. Multiple backdoors, custom malware, and stolen credentials have been found. This is a sophisticated, coordinated campaign.",
+    objectives: [
+      { id: "obj1", label: "Run full network sweep", stepId: "networkSweep" },
+      { id: "obj2", label: "Identify all compromised hosts", stepId: "identifyHosts" },
+      { id: "obj3", label: "Remove all backdoors via terminal", stepId: "removeBackdoors" },
+      { id: "obj4", label: "Reset all credentials", stepId: "resetCredentials" },
+      { id: "obj5", label: "Harden network perimeter", stepId: "hardenPerimeter" },
+    ],
+    tools: ["networkMonitor", "antivirus", "terminal", "firewall", "logAnalyzer"],
+    correctSteps: ["networkSweep", "identifyHosts", "removeBackdoors", "resetCredentials", "hardenPerimeter"],
+    difficulty: "Expert",
+    hint: "APT remediation must be comprehensive. Assume the attackers are watching. Plan everything offline, then execute quickly across all systems simultaneously.",
+    summary: {
+      attack: "Advanced Persistent Threats (APTs) are sophisticated, long-term attacks typically sponsored by nation-states or large criminal organizations. They use custom malware, zero-day exploits, and live-off-the-land techniques to maintain persistent access.",
+      whatHappened: "The APT had been present for 18 months, using signed legitimate tools for malicious purposes (living off the land). They had access to the entire network, had stolen intellectual property, and installed multiple redundant backdoors.",
+      prevention: "Implement a mature security operations center (SOC) with 24/7 monitoring. Use threat hunting practices to proactively search for threats. Deploy advanced EDR solutions with behavioral analytics. Engage a threat intelligence sharing community. Have an incident response retainer with a specialized firm.",
+    },
+  },
+  {
+    id: 20,
+    title: "Case 20: FINAL — Total System Siege",
+    description: "MAXIMUM THREAT LEVEL. A sophisticated multi-vector attack is underway simultaneously: ransomware is spreading, DDoS attack is saturating bandwidth, credentials are being exfiltrated, and a rogue admin account has been created. The entire organization is at risk.",
+    objectives: [
+      { id: "obj1", label: "Triage all active threats", stepId: "triageThreats" },
+      { id: "obj2", label: "Isolate and contain ransomware spread", stepId: "containRansomware" },
+      { id: "obj3", label: "Block DDoS attack vectors", stepId: "blockDDoS" },
+      { id: "obj4", label: "Remove rogue admin account", stepId: "removeRogue" },
+      { id: "obj5", label: "Restore systems from clean backup", stepId: "restoreClean" },
+      { id: "obj6", label: "Conduct full post-incident analysis", stepId: "postIncident" },
+    ],
+    tools: ["networkMonitor", "firewall", "antivirus", "terminal", "logAnalyzer", "fileExplorer"],
+    correctSteps: ["triageThreats", "containRansomware", "blockDDoS", "removeRogue", "restoreClean", "postIncident"],
+    difficulty: "Expert",
+    hint: "Stay calm under pressure. Triage first — address the highest impact threats first. Coordinate your response systematically and don't let urgency cause mistakes.",
+    summary: {
+      attack: "Coordinated multi-vector attacks overwhelm security teams by forcing them to respond to multiple simultaneous threats. Attackers use distraction attacks (DDoS) to mask their primary objective (data theft or sabotage).",
+      whatHappened: "A sophisticated threat actor coordinated a simultaneous multi-front attack to overwhelm the security team. While the team responded to the visible DDoS and ransomware, the primary objective — exfiltrating the crown jewels database and establishing persistent access — was executed by a separate team.",
+      prevention: "Develop and practice detailed incident response playbooks for various scenarios. Build a security operations center with clear escalation procedures. Invest in automation to handle known threats, freeing analysts for complex investigations. Run regular red team exercises and tabletop scenarios.",
+    },
+  },
+];
